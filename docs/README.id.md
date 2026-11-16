@@ -5,6 +5,10 @@ English: [README.md](../README.md)
 StatefulBar adalah widget taskbar Windows yang menggantikan run toolbar Android Studio untuk project Flutter: pilih device,
 run, hot reload, dan stop tanpa membuka IDE.
 
+<a href="https://apps.microsoft.com/store/detail/9PK75924K9WT?cid=DevShareMCLPCS">
+  <img src="https://get.microsoft.com/images/en-us%20dark.svg" width="200" alt="Unduh dari Microsoft Store">
+</a>
+
 ![Widget StatefulBar di taskbar Windows saat app berjalan](images/01_widget.png)
 
 ## Daftar isi
@@ -55,15 +59,21 @@ Klik gambar untuk melihat ukuran penuhnya.
 
 ## Kebutuhan sistem
 
-- Windows 10 atau 11, 64-bit (x64). Tidak perlu memasang .NET.
+- Windows 10 atau 11, 64-bit (x64). Tidak perlu memasang .NET. Versi Microsoft Store butuh Windows 10 versi 1809 atau
+  lebih baru.
 - Flutter SDK di PATH, atau fvm untuk project yang memakainya.
 - Opsional: git (chip branch dan aksi git) serta Android SDK platform-tools (`adb`) untuk device dan emulator Android.
 
 ## Instalasi
 
-Unduh dari halaman [Releases](https://github.com/andrehaliim/statefulbar/releases):
+**Microsoft Store** (disarankan): pasang
+[StatefulBar dari Microsoft Store](https://apps.microsoft.com/store/detail/9PK75924K9WT?cid=DevShareMCLPCS). App
+ditandatangani oleh Store, jadi tidak ada peringatan SmartScreen, dan diperbarui otomatis. `sbar` bisa dipanggil dari
+setiap terminal baru tanpa mengatur PATH.
 
-- **`StatefulBar-<versi>-win-x64-setup.exe`** (disarankan). Menginstal hanya untuk akun Anda, tanpa hak admin, ke
+Atau unduh dari halaman [Releases](https://github.com/andrehaliim/statefulbar/releases):
+
+- **`StatefulBar-<versi>-win-x64-setup.exe`**. Menginstal hanya untuk akun Anda, tanpa hak admin, ke
   `%LOCALAPPDATA%\Programs\StatefulBar`. Pilihan yang semuanya tercentang default: Start with Windows, Add the sbar CLI to
   PATH, shortcut desktop, dan jalankan setelah install.
 - **`StatefulBar-<versi>-win-x64.zip`** (portable). Ekstrak di mana saja lalu jalankan `StatefulBar\StatefulBar.exe`. Pakai
@@ -73,6 +83,10 @@ Installer belum ditandatangani (code signing), jadi Windows SmartScreen bisa men
 **More info** > **Run anyway**.
 
 Untuk update, jalankan `Setup.exe` versi yang lebih baru; widget yang sedang berjalan ditutup dulu. Setelan Anda tetap ada.
+Versi Store diperbarui oleh Store.
+
+Pasang satu salinan saja. Saat pindah dari `Setup.exe` atau zip ke versi Store, uninstall salinan lama dulu dan pertahankan
+setelan saat ditanya: versi Store memakai `%APPDATA%\StatefulBar` bila folder itu sudah ada.
 
 ## Pertama kali dipakai
 
@@ -85,7 +99,9 @@ Untuk update, jalankan `Setup.exe` versi yang lebih baru; widget yang sedang ber
 3. Pilih project, branch, config, dan device lewat chip di widget, lalu tekan ▶.
 4. Project belum punya run configuration? Di flyout config pilih "Import from IDE" (membaca run configuration Android Studio
    dari `.idea/workspace.xml` dan `.run/*.xml`, serta `.vscode/launch.json`) atau "Create default".
-5. Opsional: klik kanan > "Add CLI to PATH…" agar `sbar` bisa dipanggil dari terminal baru, dan "Start with Windows".
+5. Opsional: klik kanan > "Add CLI to PATH…" agar `sbar` bisa dipanggil dari terminal baru, dan "Start with Windows". Versi
+   Store tidak perlu mengatur PATH, dan "Start with Windows…"-nya membuka Settings > Apps > Startup, tempat StatefulBar
+   dinyalakan.
 
 Project yang memakai fvm (`.fvmrc` atau `.fvm/fvm_config.json`) selalu dijalankan lewat `fvm flutter`, tanpa fallback ke flutter global.
 
@@ -106,6 +122,10 @@ Klik kanan widget:
   bertanya sekali sehari dan memberi tahu satu kali untuk tiap versi baru. Tidak ada yang diunduh atau dipasang.
 - **Manage projects**, **Import config from IDE…**, **Edit launch.json**, **Open log**, **Flutter tools…**, **Open terminal**,
   **Add CLI to PATH…**, **Start with Windows**, **Exit**.
+
+Versi Microsoft Store tidak punya **Updates** dan **Add CLI to PATH…**: app diperbarui oleh Store, dan `sbar` sudah
+tersedia di setiap terminal. **Start with Windows…** di versi itu membuka Settings > Apps > Startup, bukan langsung
+menyalakan atau mematikan.
 
 Tombol di widget:
 
@@ -189,7 +209,8 @@ Semua perintah mendukung `--json`. `sbar run` sengaja tidak ada: jalankan app le
 Agent (Claude Code, Codex, Cursor, …) tidak otomatis tahu bahwa app Anda dijalankan oleh StatefulBar: tanpa petunjuk, agent
 mencoba `flutter run`, `flutter attach`, atau Dart MCP `launch_app` dan menyalakan app kedua. Tempel potongan di bawah sekali
 ke `CLAUDE.md` atau `AGENTS.md` di root project Flutter, atau ke file instruksi global agent Anda (mis. `~/.claude/CLAUDE.md`).
-Syaratnya `sbar` ada di PATH (opsi "Add the sbar CLI to PATH" di installer, atau menu "Add CLI to PATH…").
+Syaratnya `sbar` ada di PATH (opsi "Add the sbar CLI to PATH" di installer, atau menu "Add CLI to PATH…"; di versi Store
+sudah tersedia).
 
 ```markdown
 ## Running app (StatefulBar)
@@ -214,6 +235,10 @@ Settings > Apps > StatefulBar > Uninstall. Widget ditutup, lalu file, shortcut, 
 dihapus. Setelah itu Anda ditanya apakah setelan dan log (`%APPDATA%\StatefulBar`) ikut dihapus; default-nya No, jadi install
 ulang tetap membawa daftar project dan pilihan Anda.
 
+Versi Microsoft Store dihapus dengan cara yang sama, tanpa pertanyaan itu: Windows menghapus app beserta setelan dan log
+yang disimpannya di folder data milik app. Folder `%APPDATA%\StatefulBar` peninggalan salinan `Setup.exe` atau zip
+sebelumnya tetap ada.
+
 Untuk zip portable: matikan "Start with Windows" di menu bila pernah dipakai, klik kanan > Exit, lalu hapus foldernya.
 Bila pernah memakai "Add CLI to PATH…", hapus juga folder itu dari PATH user (Start > "Edit environment variables for your
 account" > Path > Edit).
@@ -235,7 +260,8 @@ Lihat [DEVELOPMENT.md](DEVELOPMENT.md) (bahasa Inggris) untuk build, test, dan m
 ## Privasi
 
 StatefulBar tidak mengumpulkan data dan tidak punya telemetri. Satu-satunya permintaan ke server adalah pengecekan update
-ke GitHub, yang bisa dimatikan. Rinciannya ada di [PRIVACY.md](../PRIVACY.md) (bahasa Inggris).
+ke GitHub, yang bisa dimatikan; versi Microsoft Store tidak melakukannya sama sekali. Rinciannya ada di
+[PRIVACY.md](../PRIVACY.md) (bahasa Inggris).
 
 ## Lisensi
 

@@ -155,6 +155,9 @@ To ship a new version:
    ```
 
 3. Open the draft on the Releases page, edit the notes, and click **Publish release**.
+4. Update the Microsoft Store: download the `StatefulBar-<version>-msix` artifact from that Release workflow run (kept
+   for 30 days), then in Partner Center open StatefulBar > **Start update** > Packages, upload the `.msix`, and submit.
+   The new version reaches users once certification passes.
 
 If the release workflow fails after creating the draft, delete the draft (and the tag, if the fix needs a new commit)
 before pushing the tag again.

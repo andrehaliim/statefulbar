@@ -5,6 +5,10 @@ Bahasa Indonesia: [docs/README.id.md](docs/README.id.md)
 StatefulBar is a Windows taskbar widget that replaces Android Studio's run toolbar for Flutter projects: pick a device,
 run, hot reload, and stop without opening the IDE.
 
+<a href="https://apps.microsoft.com/store/detail/9PK75924K9WT?cid=DevShareMCLPCS">
+  <img src="https://get.microsoft.com/images/en-us%20dark.svg" width="200" alt="Download from the Microsoft Store">
+</a>
+
 ![The StatefulBar widget in the Windows taskbar while an app runs](docs/images/01_widget.png)
 
 ## Contents
@@ -56,15 +60,21 @@ Click a picture to see it at full size.
 
 ## Requirements
 
-- Windows 10 or 11, 64-bit (x64). No .NET install needed.
+- Windows 10 or 11, 64-bit (x64). No .NET install needed. The Microsoft Store version needs Windows 10 version 1809 or
+  later.
 - The Flutter SDK on PATH, or fvm for projects that use it.
 - Optional: git (branch chip and git actions) and the Android SDK platform-tools (`adb`) for Android devices and emulators.
 
 ## Install
 
-Download from the [Releases](https://github.com/andrehaliim/statefulbar/releases) page:
+**Microsoft Store** (recommended): get
+[StatefulBar from the Microsoft Store](https://apps.microsoft.com/store/detail/9PK75924K9WT?cid=DevShareMCLPCS). The Store
+signs the app, so there is no SmartScreen warning, and keeps it up to date. `sbar` works in every new terminal without a
+PATH step.
 
-- **`StatefulBar-<version>-win-x64-setup.exe`** (recommended). Installs for your account only, no admin rights needed, to
+Or download from the [Releases](https://github.com/andrehaliim/statefulbar/releases) page:
+
+- **`StatefulBar-<version>-win-x64-setup.exe`**. Installs for your account only, no admin rights needed, to
   `%LOCALAPPDATA%\Programs\StatefulBar`. Options, all checked by default: Start with Windows, Add the sbar CLI to PATH,
   desktop shortcut, and launch after install.
 - **`StatefulBar-<version>-win-x64.zip`** (portable). Extract it anywhere and run `StatefulBar\StatefulBar.exe`. Use the
@@ -73,7 +83,11 @@ Download from the [Releases](https://github.com/andrehaliim/statefulbar/releases
 The installer isn't code-signed yet, so Windows SmartScreen may show "Windows protected your PC": click **More info** >
 **Run anyway**.
 
-To update, run the newer `Setup.exe`; it closes the running widget first. Your settings are kept.
+To update, run the newer `Setup.exe`; it closes the running widget first. Your settings are kept. The Store version is
+updated by the Store.
+
+Keep only one copy installed. When you move from `Setup.exe` or the zip to the Store version, uninstall the old copy first
+and keep your settings when asked: the Store version uses `%APPDATA%\StatefulBar` when that folder already exists.
 
 ## Getting started
 
@@ -86,7 +100,8 @@ To update, run the newer `Setup.exe`; it closes the running widget first. Your s
 3. Pick the project, branch, config, and device with the widget's chips, then press ▶.
 4. Project has no run configuration yet? In the config flyout choose "Import from IDE" (reads Android Studio run
    configurations from `.idea/workspace.xml` and `.run/*.xml`, and `.vscode/launch.json`) or "Create default".
-5. Optional: right-click > "Add CLI to PATH…" so `sbar` works in new terminals, and "Start with Windows".
+5. Optional: right-click > "Add CLI to PATH…" so `sbar` works in new terminals, and "Start with Windows". The Store version
+   needs no PATH step, and its "Start with Windows…" opens Settings > Apps > Startup, where you turn StatefulBar on.
 
 Projects that use fvm (`.fvmrc` or `.fvm/fvm_config.json`) always run through `fvm flutter`, with no fallback to the global flutter.
 
@@ -107,6 +122,10 @@ Right-click the widget:
   and tells you once about each new version. It never downloads or installs anything.
 - **Manage projects**, **Import config from IDE…**, **Edit launch.json**, **Open log**, **Flutter tools…**, **Open terminal**,
   **Add CLI to PATH…**, **Start with Windows**, **Exit**.
+
+The Microsoft Store version has no **Updates** and no **Add CLI to PATH…**: the Store updates the app, and `sbar` is
+already available in every terminal. Its **Start with Windows…** opens Settings > Apps > Startup instead of switching on
+the spot.
 
 Widget buttons:
 
@@ -190,7 +209,8 @@ Every command supports `--json`. There is no `sbar run` on purpose: start the ap
 Agents (Claude Code, Codex, Cursor, …) don't know that your app is run by StatefulBar: without a hint they try `flutter run`,
 `flutter attach`, or the Dart MCP `launch_app`, and start a second app. Paste the snippet below once into `CLAUDE.md` or
 `AGENTS.md` at the root of your Flutter project, or into your agent's global instructions file (e.g. `~/.claude/CLAUDE.md`).
-`sbar` must be on PATH (the installer's "Add the sbar CLI to PATH" option, or the "Add CLI to PATH…" menu item).
+`sbar` must be on PATH (the installer's "Add the sbar CLI to PATH" option, or the "Add CLI to PATH…" menu item; the Store
+version has it already).
 
 ```markdown
 ## Running app (StatefulBar)
@@ -215,6 +235,10 @@ Settings > Apps > StatefulBar > Uninstall. This closes the widget and removes it
 entry, and the PATH entry. You're then asked whether to also remove your settings and logs (`%APPDATA%\StatefulBar`); the
 default is No, so a reinstall keeps your projects and choices.
 
+The Microsoft Store version is removed the same way, without that question: Windows deletes the app together with the
+settings and logs it kept in the app's own data folder. An `%APPDATA%\StatefulBar` folder left by an earlier `Setup.exe`
+or zip copy stays.
+
 For the portable zip: turn off "Start with Windows" in the menu if you used it, right-click > Exit, then delete the folder.
 If you used "Add CLI to PATH…", also remove that folder from your user PATH (Start > "Edit environment variables for your
 account" > Path > Edit).
@@ -236,7 +260,7 @@ See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) for building, testing, and packag
 ## Privacy
 
 StatefulBar collects no data and has no telemetry. The only request it makes to a server is the update check to GitHub,
-which you can turn off. Details are in [PRIVACY.md](PRIVACY.md).
+which you can turn off; the Microsoft Store version doesn't make it at all. Details are in [PRIVACY.md](PRIVACY.md).
 
 ## License
 
