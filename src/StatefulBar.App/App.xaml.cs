@@ -151,17 +151,6 @@ public partial class App : Application
         warning = null;
         try
         {
-            if (AppSettingsStore.CopyLegacyIfMissing(AppSettingsStore.DefaultPath, AppSettingsStore.LegacyDefaultPath))
-            {
-                AppLog.Write($"settings: copied {AppSettingsStore.LegacyDefaultPath} to {AppSettingsStore.DefaultPath} (rename from FlutterBar)");
-            }
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            AppLog.Write("settings: copying the FlutterBar settings failed, loading without them", ex);
-        }
-        try
-        {
             var settings = _store.Load(out warning);
             if (warning is not null)
             {
