@@ -1,6 +1,8 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using System.Windows.Media;
 using StatefulBar.Core.Orchestration;
 
 namespace StatefulBar.App.Flyouts;
@@ -19,6 +21,9 @@ internal sealed class FlyoutItem
     public bool IsHeader { get; init; }
 
     public bool IsCurrent { get; init; }
+
+    /// <summary>Pin state for lists that can pin rows (the project flyout); null shows no pin button.</summary>
+    public bool? Pinned { get; init; }
 
     public object? Value { get; init; }
 
@@ -153,10 +158,24 @@ internal sealed class FlyoutList
     private void OnMouseUp(object sender, MouseButtonEventArgs e)
     {
         if (e.OriginalSource is DependencyObject source
+            && !IsInsideButton(source)
             && ItemsControl.ContainerFromElement(_list, source) is ListBoxItem { DataContext: FlyoutItem { IsChoosable: true } item })
         {
             Chosen?.Invoke(item);
             e.Handled = true;
         }
+    }
+
+    /// <summary>A click on a button inside a row (e.g. the pin) belongs to that button, not to picking the row.</summary>
+    private static bool IsInsideButton(DependencyObject source)
+    {
+        for (var node = source; node is not null and not ListBoxItem; node = node is Visual ? VisualTreeHelper.GetParent(node) : LogicalTreeHelper.GetParent(node))
+        {
+            if (node is ButtonBase)
+            {
+                return true;
+            }
+        }
+        return false;
     }
 }

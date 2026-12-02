@@ -6,7 +6,7 @@ public sealed record ProjectInfo(string Path, string DisplayName, bool Available
 
 public static class ProjectCatalog
 {
-    /// <summary>(scanned + manual) - hidden, ordered by LastUsed (newest first) then name.</summary>
+    /// <summary>(scanned + manual) - hidden, ordered by name (then path). Pins are put on top by <see cref="ProjectPins.Split"/>.</summary>
     public static IReadOnlyList<ProjectInfo> Build(
         IReadOnlyList<string> scanned, AppSettings settings, Func<string, bool> directoryExists)
     {
@@ -45,9 +45,7 @@ public static class ProjectCatalog
                     DisplayName(p, duplicateNames),
                     directoryExists(p),
                     lastUsed.GetValueOrDefault(p)))
-                .OrderByDescending(p => p.LastUsed.HasValue)
-                .ThenByDescending(p => p.LastUsed)
-                .ThenBy(p => p.DisplayName, StringComparer.OrdinalIgnoreCase)
+                .OrderBy(p => p.DisplayName, StringComparer.OrdinalIgnoreCase)
                 .ThenBy(p => p.Path, StringComparer.OrdinalIgnoreCase),
         ];
     }

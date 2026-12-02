@@ -13,6 +13,8 @@ public static class UiText
     public const string EditFile = "Edit file";
     public const string Connected = "Connected";
     public const string OfflineEmulators = "Emulator (offline)";
+    public const string PinnedProjects = "Pinned";
+    public const string AllProjects = "All projects";
     public const string EmulatorTimeout = "Emulator isn't ready after 2 minutes";
     public const string ConfirmSwitch = "Stop the current session and switch?";
     public const string ConfirmYes = "Stop";

@@ -21,18 +21,18 @@ public class ProjectCatalogTests
     }
 
     [Fact]
-    public void Build_OrdersByLastUsedDescThenName()
+    public void Build_OrdersByNameIgnoringCase_LastUsedKept()
     {
         var settings = new AppSettings();
         settings.Projects["c:\\work\\old"] = new ProjectState { LastUsed = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero) };
-        settings.Projects["C:\\Work\\new"] = new ProjectState { LastUsed = new DateTimeOffset(2026, 11, 1, 0, 0, 0, TimeSpan.Zero) };
+        settings.Projects["C:\\Work\\Zebra"] = new ProjectState { LastUsed = new DateTimeOffset(2026, 11, 1, 0, 0, 0, TimeSpan.Zero) };
 
         var result = ProjectCatalog.Build(
-            ["C:\\Work\\zeta", "C:\\Work\\alpha", "C:\\Work\\old", "C:\\Work\\new"], settings, AllExist);
+            ["C:\\Work\\Zebra", "C:\\Work\\alpha", "C:\\Work\\old", "C:\\Work\\Beta"], settings, AllExist);
 
-        Assert.Equal(["new", "old", "alpha", "zeta"], result.Select(p => p.DisplayName));
-        Assert.Equal(new DateTimeOffset(2026, 11, 1, 0, 0, 0, TimeSpan.Zero), result[0].LastUsed);
-        Assert.Null(result[2].LastUsed);
+        Assert.Equal(["alpha", "Beta", "old", "Zebra"], result.Select(p => p.DisplayName));
+        Assert.Equal(new DateTimeOffset(2026, 11, 1, 0, 0, 0, TimeSpan.Zero), result[3].LastUsed);
+        Assert.Null(result[0].LastUsed);
     }
 
     [Fact]

@@ -227,14 +227,24 @@ internal sealed partial class AppController
             flyout.ProjectChosen += path => Fire(SelectProjectAsync(path), "Select project");
             flyout.AddRequested += () => Fire(AddProjectAsync(), "Add project");
             flyout.AddRootRequested += () => Fire(AddScanRootAsync(), "Add root folder");
+            flyout.PinToggled += path => TogglePin(flyout, path);
         }
         flyout.Reset();
         flyout.SetNotice(notice);
         var scanning = _scanTask is { IsCompleted: false };
-        flyout.SetProjects(_catalog, Settings.CurrentProject, scanning); // cache first
+        flyout.SetProjects(_catalog, Settings.PinnedProjects, Settings.CurrentProject, scanning); // cache first
         flyout.SetBusy(scanning);
         var token = ShowFlyout(WidgetChip.Project, flyout, flyout.FocusTarget);
         Fire(RefreshProjectFlyoutAsync(flyout, token), "Scan projects");
+    }
+
+    /// <summary>Pin on top or unpin (max 3, a 4th drops the oldest); the flyout stays open and redraws.</summary>
+    private void TogglePin(ProjectFlyout flyout, string path)
+    {
+        var pinned = ProjectPins.Toggle(Settings, path, _catalog.Select(p => p.Path));
+        _saver.Save("pinned projects");
+        AppLog.Write($"project {(pinned ? "pinned" : "unpinned")}: {path}");
+        flyout.SetProjects(_catalog, Settings.PinnedProjects, Settings.CurrentProject, _scanTask is { IsCompleted: false });
     }
 
     private async Task RefreshProjectFlyoutAsync(ProjectFlyout flyout, CancellationToken token)
@@ -257,7 +267,7 @@ internal sealed partial class AppController
         }
         if (!token.IsCancellationRequested)
         {
-            flyout.SetProjects(_catalog, Settings.CurrentProject, scanning: false);
+            flyout.SetProjects(_catalog, Settings.PinnedProjects, Settings.CurrentProject, scanning: false);
         }
     }
 

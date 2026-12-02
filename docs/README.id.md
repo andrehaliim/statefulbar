@@ -95,7 +95,9 @@ setelan saat ditanya: versi Store memakai `%APPDATA%\StatefulBar` bila folder it
    "Drag widget".
 2. Beri tahu StatefulBar di mana project Flutter Anda: di flyout project, "Add root folder…" menambah folder yang berisi
    project-project Anda (mis. `C:\Work`) dan "Add project…" menambah satu project. Daftar yang sama ada di klik kanan >
-   Manage projects. Scan sedalam 3 tingkat mencari `pubspec.yaml` Flutter.
+   Manage projects. Scan sedalam 3 tingkat mencari `pubspec.yaml` Flutter. Flyout mengurutkan project per nama; arahkan
+   kursor ke sebuah project lalu klik ikon pin untuk menaruhnya di atas (maksimal 3, pin terbaru paling atas; pin ke-4
+   melepas pin terlama). Project yang di-hide atau dihapus di Manage projects otomatis lepas dari pin.
 3. Pilih project, branch, config, dan device lewat chip di widget, lalu tekan ▶.
 4. Project belum punya run configuration? Di flyout config pilih "Import from IDE" (membaca run configuration Android Studio
    dari `.idea/workspace.xml` dan `.run/*.xml`, serta `.vscode/launch.json`) atau "Create default".

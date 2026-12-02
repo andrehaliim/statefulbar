@@ -96,7 +96,9 @@ and keep your settings when asked: the Store version uses `%APPDATA%\StatefulBar
    "Drag widget".
 2. Tell StatefulBar where your Flutter projects are: in the project flyout, "Add root folder…" adds a folder that holds
    your projects (e.g. `C:\Work`) and "Add project…" adds a single project. The same lists are under right-click >
-   Manage projects. The scan looks 3 levels deep for Flutter `pubspec.yaml` files.
+   Manage projects. The scan looks 3 levels deep for Flutter `pubspec.yaml` files. The flyout lists projects by name;
+   hover one and click its pin to keep it on top (up to 3, newest pin first; pinning a 4th unpins the oldest). Hiding or
+   removing a project in Manage projects unpins it.
 3. Pick the project, branch, config, and device with the widget's chips, then press ▶.
 4. Project has no run configuration yet? In the config flyout choose "Import from IDE" (reads Android Studio run
    configurations from `.idea/workspace.xml` and `.run/*.xml`, and `.vscode/launch.json`) or "Create default".

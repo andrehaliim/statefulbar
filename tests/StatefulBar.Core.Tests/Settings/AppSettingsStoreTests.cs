@@ -352,6 +352,32 @@ public sealed class AppSettingsStoreTests : IDisposable
     }
 
     [Fact]
+    public void PinnedProjects_DefaultEmpty_RoundTripInOrder()
+    {
+        Assert.Empty(new AppSettings().PinnedProjects);
+        var settings = new AppSettings { PinnedProjects = [@"C:\Work\b", @"C:\Work\a"] };
+        var store = new AppSettingsStore(SettingsPath);
+
+        store.Save(settings);
+
+        Assert.Contains("\"pinnedProjects\"", File.ReadAllText(SettingsPath));
+        Assert.Equal([@"C:\Work\b", @"C:\Work\a"], store.Load(out _).PinnedProjects);
+    }
+
+    [Fact]
+    public void Load_HandEditedPinnedProjects_NormalizedAndCut()
+    {
+        File.WriteAllText(
+            SettingsPath,
+            "{\"pinnedProjects\":[\"C:\\\\Work\\\\a\\\\\",\"c:\\\\work\\\\a\",\"\",\"rel\",\"C:\\\\Work\\\\b\",\"C:\\\\Work\\\\c\",\"C:\\\\Work\\\\d\"]}");
+
+        var settings = new AppSettingsStore(SettingsPath).Load(out var warning);
+
+        Assert.Null(warning);
+        Assert.Equal([@"C:\Work\a", @"C:\Work\b", @"C:\Work\c"], settings.PinnedProjects);
+    }
+
+    [Fact]
     public void Updates_DefaultToAutomatic_AndRoundTrip()
     {
         var store = new AppSettingsStore(SettingsPath);

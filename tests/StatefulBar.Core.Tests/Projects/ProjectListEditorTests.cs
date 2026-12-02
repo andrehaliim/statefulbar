@@ -90,4 +90,26 @@ public sealed class ProjectListEditorTests
         Assert.False(ProjectListEditor.RemoveManual(_settings, @"not\stored"));
         Assert.Equal([@"D:\apps\one"], _settings.ManualProjects);
     }
+
+    [Fact]
+    public void Hide_AlsoUnpins()
+    {
+        _settings.PinnedProjects = [@"C:\Work\a", @"C:\Work\b"];
+
+        Assert.True(ProjectListEditor.Hide(_settings, @"c:\work\a\"));
+
+        Assert.Equal([@"C:\Work\b"], _settings.PinnedProjects);
+    }
+
+    [Fact]
+    public void RemoveManual_AlsoUnpins()
+    {
+        _settings.ManualProjects = [@"D:\apps\one"];
+        _settings.PinnedProjects = [@"D:\apps\one"];
+
+        Assert.True(ProjectListEditor.RemoveManual(_settings, @"D:\apps\one"));
+
+        Assert.Empty(_settings.ManualProjects);
+        Assert.Empty(_settings.PinnedProjects);
+    }
 }

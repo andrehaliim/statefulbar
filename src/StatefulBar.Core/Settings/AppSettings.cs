@@ -34,6 +34,26 @@ public sealed class AppSettings
         set => _hiddenProjects = value ?? [];
     }
 
+    private List<string> _pinnedProjects = [];
+
+    /// <summary>
+    /// Projects pinned to the top of the project flyout, newest pin first, at most <see cref="ProjectPins.Max"/>. The setter
+    /// (hand-edited settings) keeps absolute paths only, normalized, without duplicates, and cuts the list at the limit.
+    /// Edit through <see cref="ProjectPins"/>.
+    /// </summary>
+    public List<string> PinnedProjects
+    {
+        get => _pinnedProjects;
+        set => _pinnedProjects =
+        [
+            .. (value ?? [])
+                .Where(p => !string.IsNullOrWhiteSpace(p) && Path.IsPathFullyQualified(p))
+                .Select(PathKey.Normalize)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .Take(ProjectPins.Max),
+        ];
+    }
+
     /// <summary>
     /// Keyed by normalized project path (case-insensitive). The setter normalizes keys and merges
     /// duplicates (last wins); blank keys and null values are dropped. Prefer

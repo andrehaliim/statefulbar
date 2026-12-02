@@ -3,7 +3,7 @@ using StatefulBar.Core.Settings;
 namespace StatefulBar.Core.Projects;
 
 /// <summary>
-/// Edits <c>scanRoots</c>, <c>manualProjects</c> and <c>hiddenProjects</c> (spec §4.3) for the "Manage projects" dialog.
+/// Edits <c>scanRoots</c>, <c>manualProjects</c> and <c>hiddenProjects</c> (spec §4.3; hiding or removing also unpins) for the "Manage projects" dialog.
 /// Paths are stored normalized (<see cref="PathKey"/>) and compared case-insensitively, so hand-written variants
 /// (<c>C:\Work\</c>, <c>c:\work</c>) count as one entry. Each method returns whether the list changed.
 /// </summary>
@@ -15,11 +15,16 @@ public static class ProjectListEditor
 
     public static bool AddManual(AppSettings settings, string folder) => Add(NotNull(settings).ManualProjects, folder);
 
-    public static bool RemoveManual(AppSettings settings, string folder) => Remove(NotNull(settings).ManualProjects, folder);
+    /// <summary>Also unpins the project (it may still be found by a scan, but the user just removed it).</summary>
+    public static bool RemoveManual(AppSettings settings, string folder) => Remove(NotNull(settings).ManualProjects, folder) | UnpinQuietly(settings, folder);
 
-    public static bool Hide(AppSettings settings, string project) => Add(NotNull(settings).HiddenProjects, project);
+    /// <summary>A hidden project is unpinned too, so it never comes back pinned after Unhide.</summary>
+    public static bool Hide(AppSettings settings, string project) => Add(NotNull(settings).HiddenProjects, project) | UnpinQuietly(settings, project);
 
     public static bool Unhide(AppSettings settings, string project) => Remove(NotNull(settings).HiddenProjects, project);
+
+    private static bool UnpinQuietly(AppSettings settings, string? path) =>
+        path is not null && !string.IsNullOrWhiteSpace(path) && Path.IsPathFullyQualified(path) && ProjectPins.Unpin(settings, path);
 
     private static AppSettings NotNull(AppSettings settings)
     {
