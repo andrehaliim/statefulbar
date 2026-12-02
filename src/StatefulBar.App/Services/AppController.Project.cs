@@ -2,6 +2,7 @@ using System.IO;
 using StatefulBar.App.Diagnostics;
 using StatefulBar.App.Flyouts;
 using StatefulBar.App.Projects;
+using StatefulBar.App.SystemIntegration;
 using StatefulBar.App.Widget;
 using StatefulBar.Core.Git;
 using StatefulBar.Core.Orchestration;
@@ -361,6 +362,7 @@ internal sealed partial class AppController
             flyout.CreateBranchRequested += name => Fire(RunGitActionAsync(GitAction.CreateBranch, name), "Create branch");
             flyout.ChangesToggled += open => OnChangesToggled(flyout, open);
             flyout.FileSelected += file => Fire(LoadDiffAsync(flyout, file), "Diff");
+            flyout.DiscardRequested += file => Fire(DiscardFileAsync(file), "Discard changes");
         }
         flyout.Reset();
         if (_branchFlyoutGeneration != _generation)
@@ -382,6 +384,7 @@ internal sealed partial class AppController
         Commit,
         Push,
         CreateBranch,
+        Discard,
     }
 
     /// <summary>Changed files and ahead/behind for the flyout; unreadable status hides them.</summary>
@@ -568,6 +571,69 @@ internal sealed partial class AppController
                 return;
             }
             PresentGitResult(flyout, action, outcome, message);
+        }
+        finally
+        {
+            _gitBusy = false;
+            flyout.SetOperationBusy(false);
+        }
+    }
+
+    /// <summary>
+    /// Undo in the changes panel (after the inline confirmation): a tracked file is restored to HEAD by git, an untracked
+    /// one goes to the Recycle Bin (on the UI thread: the shell may need to ask). Shares the one-git-action-at-a-time
+    /// guard; the list and counts reload, so the next file is selected and an empty list closes the panel.
+    /// </summary>
+    private async Task DiscardFileAsync(GitChangedFile file)
+    {
+        var root = Settings.CurrentProject;
+        var git = (await _tools).Git;
+        var flyout = _branchFlyout;
+        var changes = _changes;
+        if (_gitBusy || root is null || git is null || flyout is null || changes is null)
+        {
+            return;
+        }
+        _gitBusy = true;
+        flyout.SetOperationBusy(true);
+        flyout.SetMessage(null);
+        flyout.ClearResult();
+        var generation = _generation;
+        try
+        {
+            GitResult result;
+            if (file.Kind == GitChangeKind.Untracked)
+            {
+                var path = Path.Combine(changes.TopLevel, file.Path.Replace('/', Path.DirectorySeparatorChar));
+                var error = RecycleBin.MoveFile(path);
+                result = error is null ? new GitResult(true, $"Moved {file.Name} to the Recycle Bin") : new GitResult(false, error);
+            }
+            else
+            {
+                var ct = _lifetime.Token;
+                result = await Task.Run(() => git.DiscardAsync(changes.TopLevel, file, ct));
+            }
+            if (generation != _generation)
+            {
+                AppLog.Write($"discard {file.Path} finished after a project change ({result.Message}): result dropped");
+                return;
+            }
+            AppLog.Write($"discard {file.Path} ({file.Kind}): success={result.Success} message={result.Message}");
+            var message = UiText.CapLines(result.Message);
+            if (!result.Success)
+            {
+                flyout.SetMessage(message);
+            }
+            await RefreshGitStatusAsync(flyout, root, generation); // no changes left closes the changes panel
+            if (flyout.IsChangesOpen)
+            {
+                await LoadChangesAsync(flyout, root, generation, _branchFlyoutToken);
+            }
+            if (generation != _generation)
+            {
+                return;
+            }
+            PresentGitResult(flyout, GitAction.Discard, ToOutcome(result), message);
         }
         finally
         {

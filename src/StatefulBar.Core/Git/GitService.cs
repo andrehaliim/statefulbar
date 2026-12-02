@@ -1,3 +1,4 @@
+using System.Text;
 using StatefulBar.Core.Processes;
 
 namespace StatefulBar.Core.Git;
@@ -311,8 +312,42 @@ public sealed partial class GitService(IProcessRunner runner, string gitExe)
             return (false, null);
         }
         // Hooks (lefthook, husky) and GPG pinentry can be slow: same limit as the network commands.
-        var commit = await RunAsync(root, NetworkTimeout, NoPromptEnvironment, ct, "commit", "-m", message).ConfigureAwait(false);
+        var commit = await RunCommitAsync(root, message, ct).ConfigureAwait(false);
         return commit.ExitCode == 0 ? (true, null) : (false, new GitResult(false, FailureText(commit)));
+    }
+
+    /// <summary>
+    /// <c>git commit -m</c> for one line. A multi-line message (Windows line ends made <c>\n</c>) goes through a temporary
+    /// file with <c>-F</c>: a git <c>.cmd</c> shim runs through cmd.exe, which cannot pass a line break in an argument.
+    /// </summary>
+    private async Task<ProcessResult> RunCommitAsync(string root, string message, CancellationToken ct)
+    {
+        message = message.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n');
+        if (!message.Contains('\n', StringComparison.Ordinal))
+        {
+            return await RunAsync(root, NetworkTimeout, NoPromptEnvironment, ct, "commit", "-m", message).ConfigureAwait(false);
+        }
+        var file = Path.GetTempFileName();
+        try
+        {
+            await File.WriteAllTextAsync(file, message, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false), ct).ConfigureAwait(false);
+            return await RunAsync(root, NetworkTimeout, NoPromptEnvironment, ct, "commit", "-F", file).ConfigureAwait(false);
+        }
+        finally
+        {
+            try
+            {
+                File.Delete(file);
+            }
+            catch (IOException)
+            {
+                // best effort: a leftover temp file is harmless
+            }
+            catch (UnauthorizedAccessException)
+            {
+                // best effort
+            }
+        }
     }
 
     private sealed record PushTarget(string Branch, bool HasUpstream);

@@ -12,12 +12,16 @@ internal sealed partial class BranchFlyout : UserControl, IHandlesEscape
     /// <summary>Width of the left column (buttons, message, changed files) while the changes panel is open.</summary>
     private const double ChangesColumnWidth = 300;
 
+    /// <summary>Height of the whole flyout while the changes panel is open: the file list and the diff both fill it.</summary>
+    private const double ChangesHeight = 480;
+
     private readonly FlyoutList _list;
     private bool _loading;
     private bool _operating;
     private int _loadingChanges; // list and diff loads may overlap
     private bool _changesOpen;
     private bool _newBranchOpen;
+    private GitChangedFile? _discardFile; // the file the discard confirmation asks about
     private bool _fillingChanges; // SetChanges replaces the list: its selection change is not a user pick
     private GitStatusInfo? _status;
     private Action? _adviceAction;
@@ -54,7 +58,8 @@ internal sealed partial class BranchFlyout : UserControl, IHandlesEscape
         CommitMessage.TextChanged += (_, _) => UpdateEnabled();
         CommitMessage.PreviewKeyDown += (_, e) =>
         {
-            if (e.Key == Key.Enter)
+            // Enter commits; Shift+Enter is left to the TextBox (AcceptsReturn) and adds a line.
+            if (e.Key == Key.Enter && (Keyboard.Modifiers & ModifierKeys.Shift) == 0)
             {
                 RaiseCommit();
                 e.Handled = true;
@@ -74,8 +79,27 @@ internal sealed partial class BranchFlyout : UserControl, IHandlesEscape
         };
         ChangesButton.Click += (_, _) => SetChangesOpen(!_changesOpen);
         CloseChangesButton.Click += (_, _) => SetChangesOpen(false);
+        UndoButton.Click += (_, _) =>
+        {
+            if (UndoButton.IsEnabled && ChangeList.SelectedItem is GitChangedFile file)
+            {
+                ShowDiscardConfirm(file);
+            }
+        };
+        DiscardButton.Click += (_, _) =>
+        {
+            var file = _discardFile;
+            HideDiscardConfirm();
+            if (file is not null && !_operating)
+            {
+                DiscardRequested?.Invoke(file);
+            }
+        };
+        CancelDiscardButton.Click += (_, _) => HideDiscardConfirm();
         ChangeList.SelectionChanged += (_, _) =>
         {
+            HideDiscardConfirm(); // the question was about the previously selected file
+            UpdateEnabled();
             if (!_fillingChanges && ChangeList.SelectedItem is GitChangedFile file)
             {
                 FileSelected?.Invoke(file);
@@ -101,6 +125,9 @@ internal sealed partial class BranchFlyout : UserControl, IHandlesEscape
 
     /// <summary>A changed file was selected (by the user, or the first one after a load): show its diff.</summary>
     public event Action<GitChangedFile>? FileSelected;
+
+    /// <summary>The user confirmed discarding all changes to a file (Undo, then Discard).</summary>
+    public event Action<GitChangedFile>? DiscardRequested;
 
     public IInputElement FocusTarget => _list.Focus;
 
@@ -181,9 +208,14 @@ internal sealed partial class BranchFlyout : UserControl, IHandlesEscape
     /// <summary>The branch was created: the form closes (on failure it stays open with the typed name).</summary>
     public void BranchCreated() => SetNewBranchOpen(false);
 
-    /// <summary>Esc closes the new-branch form first; the next Esc closes the flyout.</summary>
+    /// <summary>Esc cancels the discard question or closes the new-branch form first; the next Esc closes the flyout.</summary>
     public bool HandleEscape()
     {
+        if (_discardFile is not null)
+        {
+            HideDiscardConfirm();
+            return true;
+        }
         if (!_newBranchOpen)
         {
             return false;
@@ -281,6 +313,8 @@ internal sealed partial class BranchFlyout : UserControl, IHandlesEscape
             return;
         }
         _changesOpen = open;
+        HideDiscardConfirm();
+        Root.Height = open ? ChangesHeight : double.NaN;
         ChangesChevron.Text = open ? "" : ""; // chevron down / right
         AutomationProperties.SetName(ChangesButton, open ? "Hide changed files" : "Show changed files");
         ChangesSection.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
@@ -331,6 +365,44 @@ internal sealed partial class BranchFlyout : UserControl, IHandlesEscape
         }
     }
 
+    /// <summary>
+    /// Inline question under the diff header. Tracked files lose their changes for good; an untracked file goes to the
+    /// Recycle Bin.
+    /// </summary>
+    private void ShowDiscardConfirm(GitChangedFile file)
+    {
+        _discardFile = file;
+        if (file.Kind == GitChangeKind.Untracked)
+        {
+            DiscardText.Text = $"Move {file.Name} to the Recycle Bin?";
+            DiscardButton.Content = "Move to Recycle Bin";
+        }
+        else
+        {
+            DiscardText.Text = $"Discard all changes to {file.Name}? This can't be undone.";
+            DiscardButton.Content = "Discard";
+        }
+        DiscardConfirm.Visibility = Visibility.Visible;
+        UndoButton.Visibility = Visibility.Collapsed;
+        CancelDiscardButton.Focus();
+    }
+
+    private void HideDiscardConfirm()
+    {
+        if (_discardFile is null)
+        {
+            return;
+        }
+        var hadFocus = DiscardConfirm.IsKeyboardFocusWithin;
+        _discardFile = null;
+        DiscardConfirm.Visibility = Visibility.Collapsed;
+        UndoButton.Visibility = Visibility.Visible;
+        if (hadFocus)
+        {
+            ChangeList.Focus();
+        }
+    }
+
     private void SetChangesMessage(string? text)
     {
         ChangesMessage.Text = text ?? "";
@@ -374,5 +446,8 @@ internal sealed partial class BranchFlyout : UserControl, IHandlesEscape
         CommitButton.IsEnabled = !_operating && !string.IsNullOrWhiteSpace(CommitMessage.Text) && _status is not { ChangedFiles: 0 };
         ChangesButton.IsEnabled = _changesOpen || _status is { ChangedFiles: > 0 };
         CreateBranchButton.IsEnabled = !_operating && !string.IsNullOrWhiteSpace(NewBranchName.Text);
+        var selected = ChangeList.SelectedItem as GitChangedFile;
+        UndoButton.IsEnabled = !_operating && selected is { Kind: not GitChangeKind.Conflicted };
+        UndoButton.ToolTip = selected is { Kind: GitChangeKind.Conflicted } ? GitService.ResolveConflictsFirst : "Discard the changes to this file";
     }
 }

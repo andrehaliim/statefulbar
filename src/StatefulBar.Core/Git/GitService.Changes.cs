@@ -1,6 +1,6 @@
 namespace StatefulBar.Core.Git;
 
-/// <summary>Read-only view of the uncommitted changes against HEAD: the changed-file list and one file's diff.</summary>
+/// <summary>The uncommitted changes against HEAD: the changed-file list, one file's diff, and discarding one file's changes.</summary>
 public sealed partial class GitService
 {
     /// <summary>Untracked files larger than this are neither counted nor shown.</summary>
@@ -95,6 +95,32 @@ public sealed partial class GitService
         }
         var rows = UnifiedDiffParser.Parse(result.Stdout, MaxDiffRows);
         return rows.Count == 0 ? [Note(NoChangesNote)] : rows;
+    }
+
+    /// <summary>
+    /// Undo in the changes panel: <c>git restore --source=HEAD --staged --worktree</c>, so staged and unstaged changes both go
+    /// and the file matches HEAD again (a staged new file is removed; a rename gets its old name back). <paramref name="root"/>
+    /// may be any folder of the repository. Untracked files are not git's to restore (the app moves them to the Recycle Bin),
+    /// and a conflicted file is refused.
+    /// </summary>
+    public async Task<GitResult> DiscardAsync(string root, GitChangedFile file, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(file);
+        switch (file.Kind)
+        {
+            case GitChangeKind.Conflicted:
+                return new GitResult(false, ResolveConflictsFirst);
+            case GitChangeKind.Untracked:
+                return new GitResult(false, $"{file.Path} is untracked: git has nothing to restore.");
+        }
+        // A copy leaves its source alone, so only a rename restores both paths.
+        string[] paths = file is { Kind: GitChangeKind.Renamed, OldPath: { } old } ? [old, file.Path] : [file.Path];
+        var top = await GetTopLevelAsync(root, ct).ConfigureAwait(false);
+        var result = await RunAsync(top, CommandTimeout, null, ct, ["restore", "--source=HEAD", "--staged", "--worktree", "--", .. paths])
+            .ConfigureAwait(false);
+        return result.ExitCode == 0
+            ? new GitResult(true, $"Discarded changes to {file.Name}")
+            : new GitResult(false, FailureText(result));
     }
 
     private async Task<string> GetTopLevelAsync(string root, CancellationToken ct)

@@ -140,6 +140,8 @@ Tombol di widget:
 Klik chip branch: `Fetch` (`git fetch --prune`), `Pull` (`git pull` biasa), dan `Push` di kanan; kolom `Commit message` +
 `Commit`; jumlah file yang berubah; dan daftar branch.
 
+- Kolom `Commit message` menerima beberapa baris: Enter untuk commit, Shift+Enter untuk baris baru, dan pesan multi-baris
+  yang di-paste masuk utuh (baris pertama menjadi ringkasan). Tingginya bertambah sampai 4 baris, lalu bisa di-scroll.
 - `Commit` menjalankan `git add -A` untuk SELURUH repo (bukan hanya folder project; di monorepo perubahan di luar project ikut
   ter-commit), lalu `git commit`. Tidak melakukan push.
 - `Push ↑N` mengirim commit yang belum terkirim (`push -u origin <branch>` bila belum ada upstream, sekaligus mempublikasikan
@@ -149,7 +151,11 @@ Klik chip branch: `Fetch` (`git fetch --prune`), `Pull` (`git pull` biasa), dan 
   Esc atau `✕` membatalkan. Branch baru belum di-push sampai Anda menekan `Push`.
 - Klik `N changed files` untuk memeriksa sebelum commit: flyout melebar, daftar file yang berubah menggantikan daftar branch,
   dan diff file terpilih terhadap HEAD (staged dan unstaged sekaligus, jadi persis yang direkam `Commit`) tampil di kanan.
-  Hanya-baca: tidak ada stage atau discard di sana. File biner dan file dengan lebih dari 5.000 baris berubah tidak ditampilkan.
+  File biner dan file dengan lebih dari 5.000 baris berubah tidak ditampilkan diff-nya.
+- `Undo` di atas diff membuang perubahan file itu setelah konfirmasi inline (Esc atau `Cancel` membatalkan): file yang dilacak
+  git kembali seperti di HEAD (`git restore --source=HEAD --staged --worktree`, jadi perubahan staged dan unstaged sama-sama
+  dibuang dan file rename kembali ke nama lamanya), dan ini tidak bisa dibatalkan; file untracked dipindah ke Recycle Bin.
+  Nonaktif untuk file yang konflik.
 - Tidak pernah `--force`, tidak ada pull otomatis sebelum push; push ditolak = saran "Pull first.". Merge/rebase yang belum
   selesai dan HEAD detached ditolak.
 - Login remote HTTPS lewat Git Credential Manager (tidak pernah menunggu input terminal; batas 2 menit). Remote SSH yang butuh

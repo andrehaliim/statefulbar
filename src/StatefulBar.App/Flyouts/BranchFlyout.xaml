@@ -153,16 +153,30 @@
         </Style>
     </UserControl.Resources>
 
-    <Grid>
+    <!-- Root height is fixed while the changes panel is open, so the file list and the diff fill the same height. -->
+    <Grid x:Name="Root">
         <Grid.ColumnDefinitions>
             <ColumnDefinition x:Name="MainColumn" Width="*" />
             <ColumnDefinition x:Name="DiffColumn" Width="0" />
         </Grid.ColumnDefinitions>
 
-        <StackPanel Grid.Column="0">
+        <!-- Row 5 (changed files) takes the height that is left; with no fixed height it sizes to its content. -->
+        <Grid Grid.Column="0">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
             <TextBlock Text="Branch" Style="{StaticResource Fb.FlyoutHeader}" />
-            <ProgressBar x:Name="Spinner" Style="{StaticResource Fb.Spinner}" Visibility="Collapsed" />
-            <Grid Margin="0,0,0,8">
+            <ProgressBar x:Name="Spinner" Grid.Row="1" Style="{StaticResource Fb.Spinner}" Visibility="Collapsed" />
+            <Grid Grid.Row="2" Margin="0,0,0,8">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
@@ -174,8 +188,10 @@
                 <Button x:Name="PushButton" Grid.Column="3" Content="Push" Style="{StaticResource Fb.Button}" Margin="0" IsEnabled="False"
                         AutomationProperties.Name="Push" />
             </Grid>
-            <Grid>
-                <TextBox x:Name="CommitMessage" Style="{StaticResource Fb.SearchBox}" AutomationProperties.Name="Commit message" />
+            <Grid Grid.Row="3">
+                <!-- Multi-line: Enter commits, Shift+Enter adds a line; grows to 4 lines, then scrolls. -->
+                <TextBox x:Name="CommitMessage" Style="{StaticResource Fb.SearchBox}" AcceptsReturn="True" TextWrapping="Wrap" MaxLines="4"
+                         VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Commit message" />
                 <TextBlock Text="Commit message" IsHitTestVisible="False" Margin="9,5,0,0" Foreground="{DynamicResource Fb.Muted}">
                     <TextBlock.Style>
                         <Style TargetType="TextBlock">
@@ -189,7 +205,7 @@
                     </TextBlock.Style>
                 </TextBlock>
             </Grid>
-            <Grid Margin="0,0,0,8">
+            <Grid Grid.Row="4" Margin="0,0,0,8">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
@@ -205,8 +221,9 @@
                 <Button x:Name="CommitButton" Grid.Column="1" Content="Commit" Style="{StaticResource Fb.Button}"
                         Margin="6,0,0,0" IsEnabled="False" AutomationProperties.Name="Commit" />
             </Grid>
-            <StackPanel x:Name="ChangesSection" Visibility="Collapsed">
-                <ListBox x:Name="ChangeList" Style="{StaticResource Fb.FlyoutList}" MaxHeight="300" ItemTemplate="{StaticResource Branch.ChangeTemplate}"
+            <DockPanel x:Name="ChangesSection" Grid.Row="5" Visibility="Collapsed" Margin="0,0,0,8">
+                <TextBlock x:Name="ChangesMessage" DockPanel.Dock="Bottom" Style="{StaticResource Fb.MutedText}" Visibility="Collapsed" />
+                <ListBox x:Name="ChangeList" Style="{StaticResource Fb.FlyoutList}" MaxHeight="Infinity" ItemTemplate="{StaticResource Branch.ChangeTemplate}"
                          AutomationProperties.Name="Changed files">
                     <ListBox.ItemContainerStyle>
                         <Style TargetType="ListBoxItem" BasedOn="{StaticResource Fb.ItemContainer}">
@@ -215,10 +232,9 @@
                         </Style>
                     </ListBox.ItemContainerStyle>
                 </ListBox>
-                <TextBlock x:Name="ChangesMessage" Style="{StaticResource Fb.MutedText}" Visibility="Collapsed" />
-            </StackPanel>
-            <TextBlock x:Name="ResultText" Style="{StaticResource Fb.MutedText}" Visibility="Collapsed" Margin="2,0,2,8" />
-            <Grid x:Name="AdviceRow" Visibility="Collapsed" Margin="0,0,0,8">
+            </DockPanel>
+            <TextBlock x:Name="ResultText" Grid.Row="6" Style="{StaticResource Fb.MutedText}" Visibility="Collapsed" Margin="2,0,2,8" />
+            <Grid x:Name="AdviceRow" Grid.Row="7" Visibility="Collapsed" Margin="0,0,0,8">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
@@ -226,7 +242,7 @@
                 <TextBlock x:Name="AdviceText" Style="{StaticResource Fb.MutedText}" VerticalAlignment="Center" Margin="2,0" />
                 <Button x:Name="AdviceButton" Grid.Column="1" Style="{StaticResource Fb.Button}" Margin="6,0,0,0" />
             </Grid>
-            <StackPanel x:Name="BranchSection">
+            <StackPanel x:Name="BranchSection" Grid.Row="8">
                 <Border Height="1" Background="{DynamicResource Fb.Separator}" Margin="0,0,0,8" />
                 <Grid x:Name="SearchRow">
                     <Grid.ColumnDefinitions>
@@ -279,10 +295,10 @@
                 </Grid>
                 <ListBox x:Name="List" Style="{StaticResource Fb.FlyoutList}" AutomationProperties.Name="Branch list" />
             </StackPanel>
-            <TextBlock x:Name="Message" Style="{StaticResource Fb.MutedText}" Visibility="Collapsed" />
-        </StackPanel>
+            <TextBlock x:Name="Message" Grid.Row="9" Style="{StaticResource Fb.MutedText}" Visibility="Collapsed" />
+        </Grid>
 
-        <!-- Changes panel: header (path, close), then the diff rows. Only laid out while DiffColumn has width. -->
+        <!-- Changes panel: header (path, Undo, close), the discard confirmation, then the diff rows. Only laid out while DiffColumn has width. -->
         <Border x:Name="DiffPanel" Grid.Column="1" Visibility="Collapsed" BorderThickness="1,0,0,0" BorderBrush="{DynamicResource Fb.Separator}"
                 Margin="10,0,0,0" Padding="10,0,0,0">
             <DockPanel>
@@ -290,16 +306,34 @@
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <TextBlock x:Name="DiffTitle" Style="{StaticResource Fb.FlyoutHeader}" Margin="2,0,0,0" VerticalAlignment="Center"
                                TextTrimming="CharacterEllipsis" />
-                    <Button x:Name="CloseChangesButton" Grid.Column="1" Style="{StaticResource Fb.IconButton}" Content="&#xE711;"
+                    <Button x:Name="UndoButton" Grid.Column="1" Style="{StaticResource Fb.Button}" Content="Undo" Margin="6,0,0,0" IsEnabled="False"
+                            ToolTip="Discard the changes to this file" ToolTipService.ShowOnDisabled="True" AutomationProperties.Name="Undo changes" />
+                    <Button x:Name="CloseChangesButton" Grid.Column="2" Style="{StaticResource Fb.IconButton}" Content="&#xE711;"
                             ToolTip="Close changes" AutomationProperties.Name="Close changes" />
                 </Grid>
+                <Border x:Name="DiscardConfirm" DockPanel.Dock="Top" Visibility="Collapsed" Margin="0,0,0,6" Padding="8,6" CornerRadius="4"
+                        BorderThickness="1" BorderBrush="{DynamicResource Fb.Red}" Background="{DynamicResource Fb.Chip}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock x:Name="DiscardText" TextWrapping="Wrap" VerticalAlignment="Center" Margin="2,0" />
+                        <Button x:Name="DiscardButton" Grid.Column="1" Style="{StaticResource Fb.Button}" Margin="8,0,0,0"
+                                Foreground="{DynamicResource Fb.Red}" AutomationProperties.Name="Confirm discard" />
+                        <Button x:Name="CancelDiscardButton" Grid.Column="2" Style="{StaticResource Fb.Button}" Content="Cancel" Margin="6,0,0,0"
+                                AutomationProperties.Name="Cancel discard" />
+                    </Grid>
+                </Border>
                 <TextBlock x:Name="DiffMessage" DockPanel.Dock="Top" Style="{StaticResource Fb.MutedText}" Visibility="Collapsed" />
                 <ListBox x:Name="DiffList" ItemTemplate="{StaticResource Branch.DiffTemplate}" ItemContainerStyle="{StaticResource Branch.DiffItem}"
                          Background="Transparent" BorderThickness="0" Foreground="{DynamicResource Fb.Foreground}"
-                         FontFamily="{StaticResource Branch.Mono}" FontSize="11.5" MinHeight="320" MaxHeight="460"
+                         FontFamily="{StaticResource Branch.Mono}" FontSize="11.5"
                          VirtualizingStackPanel.IsVirtualizing="True" VirtualizingStackPanel.VirtualizationMode="Recycling"
                          ScrollViewer.CanContentScroll="True" ScrollViewer.HorizontalScrollBarVisibility="Auto"
                          ScrollViewer.VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Diff" />

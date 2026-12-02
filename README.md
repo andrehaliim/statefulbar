@@ -140,6 +140,8 @@ Widget buttons:
 Click the branch chip: `Fetch` (`git fetch --prune`), `Pull` (plain `git pull`), and `Push` on the right; a `Commit message`
 box + `Commit`; the changed-file count; and the branch list.
 
+- The `Commit message` box takes several lines: Enter commits, Shift+Enter starts a new line, and a pasted multi-line
+  message is kept whole (the first line is the summary). It grows to 4 lines, then scrolls.
 - `Commit` runs `git add -A` for the WHOLE repo (not just the project folder; in a monorepo, changes outside the project are
   committed too), then `git commit`. It doesn't push.
 - `Push ↑N` sends the unpushed commits (`push -u origin <branch>` when there is no upstream yet, which also publishes a new
@@ -149,7 +151,11 @@ box + `Commit`; the changed-file count; and the branch list.
   It isn't pushed until you press `Push`.
 - Click `N changed files` to review before committing: the flyout widens, the changed files replace the branch list, and the
   selected file's diff against HEAD (staged and unstaged together, so exactly what `Commit` records) shows on the right.
-  Read-only: nothing is staged or discarded there. Binary files and files with more than 5,000 changed lines aren't shown.
+  Binary files and files with more than 5,000 changed lines aren't diffed.
+- `Undo` above the diff discards that file's changes after an inline confirmation (Esc or `Cancel` keeps them): a tracked
+  file goes back to HEAD (`git restore --source=HEAD --staged --worktree`, so staged and unstaged changes both go and a
+  rename gets its old name back), which can't be undone; an untracked file is moved to the Recycle Bin. Disabled for a
+  conflicted file.
 - Never `--force`, no automatic pull before push; a rejected push suggests "Pull first.". An unfinished merge/rebase and a
   detached HEAD are refused.
 - HTTPS remotes sign in through Git Credential Manager (never waits for terminal input; 2 minute limit). SSH remotes that need
