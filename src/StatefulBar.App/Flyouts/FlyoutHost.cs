@@ -248,8 +248,20 @@ internal sealed class FlyoutHost
     {
         if (e.Key == Key.Escape)
         {
+            if (_active is IHandlesEscape content && content.HandleEscape())
+            {
+                e.Handled = true;
+                return;
+            }
             Close();
             e.Handled = true;
         }
     }
+}
+
+/// <summary>Flyout content that can take Esc itself (e.g. to close an inline form) before Esc closes the flyout.</summary>
+internal interface IHandlesEscape
+{
+    /// <summary>True when Esc was used; false lets the flyout close.</summary>
+    bool HandleEscape();
 }

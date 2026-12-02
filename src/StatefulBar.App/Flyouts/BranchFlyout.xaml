@@ -228,20 +228,54 @@
             </Grid>
             <StackPanel x:Name="BranchSection">
                 <Border Height="1" Background="{DynamicResource Fb.Separator}" Margin="0,0,0,8" />
-                <Grid>
-                    <TextBox x:Name="Search" Style="{StaticResource Fb.SearchBox}" AutomationProperties.Name="Search branches" />
-                    <TextBlock Text="Search branches…" IsHitTestVisible="False" Margin="9,5,0,0" Foreground="{DynamicResource Fb.Muted}">
-                        <TextBlock.Style>
-                            <Style TargetType="TextBlock">
-                                <Setter Property="Visibility" Value="Collapsed" />
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding Text, ElementName=Search}" Value="">
-                                        <Setter Property="Visibility" Value="Visible" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </TextBlock.Style>
-                    </TextBlock>
+                <Grid x:Name="SearchRow">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Grid>
+                        <TextBox x:Name="Search" Style="{StaticResource Fb.SearchBox}" AutomationProperties.Name="Search branches" />
+                        <TextBlock Text="Search branches…" IsHitTestVisible="False" Margin="9,5,0,0" Foreground="{DynamicResource Fb.Muted}">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Text, ElementName=Search}" Value="">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </Grid>
+                    <Button x:Name="NewBranchButton" Grid.Column="1" Content="＋ New" Style="{StaticResource Fb.Button}" Margin="6,0,0,6"
+                            ToolTip="Create a branch from the current commit" AutomationProperties.Name="New branch" />
+                </Grid>
+                <Grid x:Name="NewBranchRow" Visibility="Collapsed">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Grid>
+                        <TextBox x:Name="NewBranchName" Style="{StaticResource Fb.SearchBox}" AutomationProperties.Name="New branch name" />
+                        <TextBlock Text="New branch name" IsHitTestVisible="False" Margin="9,5,0,0" Foreground="{DynamicResource Fb.Muted}">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Text, ElementName=NewBranchName}" Value="">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </Grid>
+                    <Button x:Name="CreateBranchButton" Grid.Column="1" Content="Create" Style="{StaticResource Fb.Button}" Margin="6,0,0,6"
+                            IsEnabled="False" AutomationProperties.Name="Create branch" />
+                    <Button x:Name="CancelNewBranchButton" Grid.Column="2" Style="{StaticResource Fb.IconButton}" Content="&#xE711;"
+                            Margin="4,0,0,6" ToolTip="Cancel" AutomationProperties.Name="Cancel new branch" />
                 </Grid>
                 <ListBox x:Name="List" Style="{StaticResource Fb.FlyoutList}" AutomationProperties.Name="Branch list" />
             </StackPanel>

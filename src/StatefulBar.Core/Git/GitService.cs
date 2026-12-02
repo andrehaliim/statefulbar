@@ -79,6 +79,30 @@ public sealed partial class GitService(IProcessRunner runner, string gitExe)
             : new GitResult(false, FailureText(result));
     }
 
+    /// <summary>
+    /// <c>git switch -c</c>: a new branch at HEAD, checked out; uncommitted changes come along. Git itself reports an invalid
+    /// or existing name. In a repo without commits it renames the unborn branch.
+    /// </summary>
+    public async Task<GitResult> CreateBranchAsync(string root, string name, CancellationToken ct)
+    {
+        name = name.Trim();
+        if (name.Length == 0)
+        {
+            return new GitResult(false, EnterBranchName);
+        }
+        if (name.StartsWith('-'))
+        {
+            return new GitResult(false, $"Invalid branch name: {name}");
+        }
+
+        var result = await RunAsync(root, CommandTimeout, null, ct, "switch", "-c", name).ConfigureAwait(false);
+        return result.ExitCode == 0
+            ? new GitResult(true, $"Created and switched to branch {name}")
+            : new GitResult(false, FailureText(result));
+    }
+
+    public const string EnterBranchName = "Enter a branch name.";
+
     public async Task<BranchChangeAdvice> AdviseAfterSwitchAsync(string root, string oldCommit, string newCommit)
     {
         var stdout = await QueryAsync(

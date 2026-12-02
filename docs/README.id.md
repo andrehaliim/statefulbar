@@ -144,6 +144,9 @@ Klik chip branch: `Fetch` (`git fetch --prune`), `Pull` (`git pull` biasa), dan 
   ter-commit), lalu `git commit`. Tidak melakukan push.
 - `Push ↑N` mengirim commit yang belum terkirim (`push -u origin <branch>` bila belum ada upstream, sekaligus mempublikasikan
   branch baru). Tombolnya nonaktif bila tidak ada yang perlu dikirim.
+- `＋ New` (di samping pencarian branch) memunculkan kolom nama branch: `Create` atau Enter menjalankan `git switch -c <nama>`,
+  jadi branch baru dimulai dari commit saat ini dan langsung menjadi branch aktif; perubahan yang belum di-commit ikut pindah.
+  Esc atau `✕` membatalkan. Branch baru belum di-push sampai Anda menekan `Push`.
 - Klik `N changed files` untuk memeriksa sebelum commit: flyout melebar, daftar file yang berubah menggantikan daftar branch,
   dan diff file terpilih terhadap HEAD (staged dan unstaged sekaligus, jadi persis yang direkam `Commit`) tampil di kanan.
   Hanya-baca: tidak ada stage atau discard di sana. File biner dan file dengan lebih dari 5.000 baris berubah tidak ditampilkan.

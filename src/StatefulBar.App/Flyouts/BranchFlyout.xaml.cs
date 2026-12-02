@@ -7,7 +7,7 @@ using StatefulBar.Core.Git;
 
 namespace StatefulBar.App.Flyouts;
 
-internal sealed partial class BranchFlyout : UserControl
+internal sealed partial class BranchFlyout : UserControl, IHandlesEscape
 {
     /// <summary>Width of the left column (buttons, message, changed files) while the changes panel is open.</summary>
     private const double ChangesColumnWidth = 300;
@@ -17,6 +17,7 @@ internal sealed partial class BranchFlyout : UserControl
     private bool _operating;
     private int _loadingChanges; // list and diff loads may overlap
     private bool _changesOpen;
+    private bool _newBranchOpen;
     private bool _fillingChanges; // SetChanges replaces the list: its selection change is not a user pick
     private GitStatusInfo? _status;
     private Action? _adviceAction;
@@ -59,6 +60,18 @@ internal sealed partial class BranchFlyout : UserControl
                 e.Handled = true;
             }
         };
+        NewBranchButton.Click += (_, _) => SetNewBranchOpen(true);
+        CancelNewBranchButton.Click += (_, _) => SetNewBranchOpen(false);
+        CreateBranchButton.Click += (_, _) => RaiseCreateBranch();
+        NewBranchName.TextChanged += (_, _) => UpdateEnabled();
+        NewBranchName.PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key == Key.Enter)
+            {
+                RaiseCreateBranch();
+                e.Handled = true;
+            }
+        };
         ChangesButton.Click += (_, _) => SetChangesOpen(!_changesOpen);
         CloseChangesButton.Click += (_, _) => SetChangesOpen(false);
         ChangeList.SelectionChanged += (_, _) =>
@@ -80,6 +93,9 @@ internal sealed partial class BranchFlyout : UserControl
 
     public event Action? PushRequested;
 
+    /// <summary>Create (and switch to) a branch with the typed name.</summary>
+    public event Action<string>? CreateBranchRequested;
+
     /// <summary>The changes panel opened (true: load the changed files, widen the flyout) or closed.</summary>
     public event Action<bool>? ChangesToggled;
 
@@ -94,6 +110,7 @@ internal sealed partial class BranchFlyout : UserControl
     public void Reset()
     {
         _list.ClearSearch();
+        SetNewBranchOpen(false);
         SetMessage(null);
         ClearResult();
         SetChangesOpen(false);
@@ -160,6 +177,20 @@ internal sealed partial class BranchFlyout : UserControl
     }
 
     public void ClearCommitMessage() => CommitMessage.Clear();
+
+    /// <summary>The branch was created: the form closes (on failure it stays open with the typed name).</summary>
+    public void BranchCreated() => SetNewBranchOpen(false);
+
+    /// <summary>Esc closes the new-branch form first; the next Esc closes the flyout.</summary>
+    public bool HandleEscape()
+    {
+        if (!_newBranchOpen)
+        {
+            return false;
+        }
+        SetNewBranchOpen(false);
+        return true;
+    }
 
     /// <summary>Changed files and behind / ahead counts; null (status unreadable) hides them. No changes left closes the panel.</summary>
     public void SetStatus(GitStatusInfo? status)
@@ -266,6 +297,40 @@ internal sealed partial class BranchFlyout : UserControl
         UpdateEnabled();
     }
 
+    /// <summary>Swaps the search row for the new-branch form (name box, Create, ✕) or back; closing clears the name.</summary>
+    private void SetNewBranchOpen(bool open)
+    {
+        if (open == _newBranchOpen)
+        {
+            return;
+        }
+        _newBranchOpen = open;
+        NewBranchRow.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+        SearchRow.Visibility = open ? Visibility.Collapsed : Visibility.Visible;
+        if (open)
+        {
+            NewBranchName.Focus();
+        }
+        else
+        {
+            var hadFocus = NewBranchName.IsKeyboardFocusWithin;
+            NewBranchName.Clear();
+            if (hadFocus)
+            {
+                Search.Focus();
+            }
+        }
+        UpdateEnabled();
+    }
+
+    private void RaiseCreateBranch()
+    {
+        if (CreateBranchButton.IsEnabled)
+        {
+            CreateBranchRequested?.Invoke(NewBranchName.Text.Trim());
+        }
+    }
+
     private void SetChangesMessage(string? text)
     {
         ChangesMessage.Text = text ?? "";
@@ -308,5 +373,6 @@ internal sealed partial class BranchFlyout : UserControl
         // An unreadable status (null) still allows a commit: git reports "Nothing to commit." itself.
         CommitButton.IsEnabled = !_operating && !string.IsNullOrWhiteSpace(CommitMessage.Text) && _status is not { ChangedFiles: 0 };
         ChangesButton.IsEnabled = _changesOpen || _status is { ChangedFiles: > 0 };
+        CreateBranchButton.IsEnabled = !_operating && !string.IsNullOrWhiteSpace(NewBranchName.Text);
     }
 }

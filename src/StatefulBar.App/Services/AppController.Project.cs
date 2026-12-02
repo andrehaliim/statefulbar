@@ -358,6 +358,7 @@ internal sealed partial class AppController
             flyout.PullRequested += () => Fire(RunGitActionAsync(GitAction.Pull, null), "Pull");
             flyout.CommitRequested += message => Fire(RunGitActionAsync(GitAction.Commit, message), "Commit");
             flyout.PushRequested += () => Fire(RunGitActionAsync(GitAction.Push, null), "Push");
+            flyout.CreateBranchRequested += name => Fire(RunGitActionAsync(GitAction.CreateBranch, name), "Create branch");
             flyout.ChangesToggled += open => OnChangesToggled(flyout, open);
             flyout.FileSelected += file => Fire(LoadDiffAsync(flyout, file), "Diff");
         }
@@ -380,6 +381,7 @@ internal sealed partial class AppController
         Pull,
         Commit,
         Push,
+        CreateBranch,
     }
 
     /// <summary>Changed files and ahead/behind for the flyout; unreadable status hides them.</summary>
@@ -496,12 +498,13 @@ internal sealed partial class AppController
     }
 
     /// <summary>
-    /// Fetch, pull, commit or push from the branch flyout. One at a time. While the flyout is open the result is
+    /// Fetch, pull, commit, push or create branch from the branch flyout. One at a time. While the flyout is open the result is
     /// shown inside it (a toast would cover it); a toast is only used when it was closed meanwhile. After a pull that moved
     /// HEAD of a live session the pull advice replaces the plain "Pulled". Git output is capped at a few lines (the full
-    /// text is in diag.log). Results are dropped when the project changed meanwhile.
+    /// text is in diag.log). Results are dropped when the project changed meanwhile. <paramref name="text"/> is the commit
+    /// message or the new branch name.
     /// </summary>
-    private async Task RunGitActionAsync(GitAction action, string? commitMessage)
+    private async Task RunGitActionAsync(GitAction action, string? text)
     {
         var root = Settings.CurrentProject;
         var git = (await _tools).Git;
@@ -524,7 +527,8 @@ internal sealed partial class AppController
                 GitAction.Fetch => ToOutcome(await git.FetchAsync(root, ct)),
                 GitAction.Pull => await BranchFlow.PullAsync(git, root, live, ct),
                 GitAction.Push => ToOutcome(await git.PushAsync(root, ct)),
-                _ => ToOutcome(await git.CommitAsync(root, commitMessage ?? "", ct)),
+                GitAction.CreateBranch => ToOutcome(await git.CreateBranchAsync(root, text ?? "", ct)),
+                _ => ToOutcome(await git.CommitAsync(root, text ?? "", ct)),
             });
             if (generation != _generation)
             {
@@ -540,10 +544,14 @@ internal sealed partial class AppController
             {
                 flyout.ClearCommitMessage();
             }
-            var text = UiText.CapLines(outcome.Message);
+            if (outcome.Success && action == GitAction.CreateBranch)
+            {
+                flyout.BranchCreated();
+            }
+            var message = UiText.CapLines(outcome.Message);
             if (!outcome.Success)
             {
-                flyout.SetMessage(text);
+                flyout.SetMessage(message);
             }
             await RefreshGitStatusAsync(flyout, root, generation); // no changes left closes the changes panel
             if (flyout.IsChangesOpen)
@@ -551,11 +559,15 @@ internal sealed partial class AppController
                 await LoadChangesAsync(flyout, root, generation, _branchFlyoutToken);
             }
             await RefreshGitAsync(root, generation, watch: false); // e.g. the first commit ends "(no commits yet)"
+            if (outcome.Success && action == GitAction.CreateBranch)
+            {
+                await LoadBranchesAsync(flyout, root, generation, _branchFlyoutToken); // the new branch, marked current
+            }
             if (generation != _generation)
             {
                 return;
             }
-            PresentGitResult(flyout, action, outcome, text);
+            PresentGitResult(flyout, action, outcome, message);
         }
         finally
         {

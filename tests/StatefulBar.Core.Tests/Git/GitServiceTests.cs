@@ -206,6 +206,80 @@ public class GitServiceTests
     }
 
     [GitFact]
+    public async Task CreateBranch_Ok_SwitchesAtSameCommit()
+    {
+        using var repo = await GitTestRepo.CreateAsync();
+        var head = await repo.Service.GetHeadCommitAsync(repo.Root);
+
+        var result = await repo.Service.CreateBranchAsync(repo.Root, "feature/login", CancellationToken.None);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Contains("feature/login", result.Message);
+        Assert.Equal("feature/login", await repo.Service.GetCurrentAsync(repo.Root));
+        Assert.Equal(head, await repo.Service.GetHeadCommitAsync(repo.Root));
+    }
+
+    [GitFact]
+    public async Task CreateBranch_KeepsUncommittedChanges()
+    {
+        using var repo = await GitTestRepo.CreateAsync();
+        repo.Write("lib/main.dart", "void main() { print('wip'); }\n");
+
+        var result = await repo.Service.CreateBranchAsync(repo.Root, "wip", CancellationToken.None);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("void main() { print('wip'); }\n", File.ReadAllText(Path.Combine(repo.Root, "lib/main.dart")));
+        Assert.Equal(1, (await repo.Service.GetStatusAsync(repo.Root, CancellationToken.None)).ChangedFiles);
+    }
+
+    [GitFact]
+    public async Task CreateBranch_Existing_ReturnsGitStderr()
+    {
+        using var repo = await GitTestRepo.CreateAsync();
+        await repo.GitAsync("branch", "dev");
+
+        var result = await repo.Service.CreateBranchAsync(repo.Root, "dev", CancellationToken.None);
+
+        Assert.False(result.Success);
+        Assert.Contains("already exists", result.Message);
+        Assert.Equal("main", await repo.Service.GetCurrentAsync(repo.Root));
+    }
+
+    [GitFact]
+    public async Task CreateBranch_InvalidName_ReturnsGitStderr()
+    {
+        using var repo = await GitTestRepo.CreateAsync();
+
+        var result = await repo.Service.CreateBranchAsync(repo.Root, "bad name", CancellationToken.None);
+
+        Assert.False(result.Success);
+        Assert.Contains("not a valid branch name", result.Message);
+        Assert.Equal("main", await repo.Service.GetCurrentAsync(repo.Root));
+    }
+
+    [GitFact]
+    public async Task CreateBranch_EmptyOrDash_RefusedBeforeGit()
+    {
+        using var repo = await GitTestRepo.CreateAsync();
+
+        Assert.False((await repo.Service.CreateBranchAsync(repo.Root, "  ", CancellationToken.None)).Success);
+        Assert.False((await repo.Service.CreateBranchAsync(repo.Root, "-f", CancellationToken.None)).Success);
+        Assert.Equal(["main"], await repo.Service.GetLocalBranchesAsync(repo.Root));
+    }
+
+    [GitFact]
+    public async Task CreateBranch_UnbornRepo_RenamesUnbornBranch()
+    {
+        using var repo = new GitTestRepo();
+        await repo.GitAsync("init", "-b", "main");
+
+        var result = await repo.Service.CreateBranchAsync(repo.Root, "dev", CancellationToken.None);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("dev", await repo.Service.GetSymbolicBranchAsync(repo.Root));
+    }
+
+    [GitFact]
     public async Task Advise_PubspecChanged_RerunRequired()
     {
         using var repo = await GitTestRepo.CreateAsync();

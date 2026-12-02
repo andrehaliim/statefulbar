@@ -144,6 +144,9 @@ box + `Commit`; the changed-file count; and the branch list.
   committed too), then `git commit`. It doesn't push.
 - `Push ↑N` sends the unpushed commits (`push -u origin <branch>` when there is no upstream yet, which also publishes a new
   branch). It's disabled when there is nothing to push.
+- `＋ New` (next to the branch search) swaps in a branch name box: `Create` or Enter runs `git switch -c <name>`, so the new
+  branch starts at the current commit and becomes the current branch; uncommitted changes come along. Esc or `✕` cancels.
+  It isn't pushed until you press `Push`.
 - Click `N changed files` to review before committing: the flyout widens, the changed files replace the branch list, and the
   selected file's diff against HEAD (staged and unstaged together, so exactly what `Commit` records) shows on the right.
   Read-only: nothing is staged or discarded there. Binary files and files with more than 5,000 changed lines aren't shown.
